@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AlertCircle, Plus, RefreshCw, Search, X } from 'lucide-react';
+import { Activity, AlertCircle, Plus, RefreshCw, Search, X } from 'lucide-react';
 import MatchCard from '../components/matches/MatchCard';
 import CreateMatchModal from '../components/matches/CreateMatchModal';
 import PublicMatchAccessPanel from '../components/matches/PublicMatchAccessPanel';
+import PageBanner from '../components/ui/PageBanner';
 import { useAuth } from '../context/AuthContext';
 import { useCollege } from '../context/CollegeContext';
 import { useMatchesWithScorecards } from '../hooks/useMatchesWithScorecards';
-import { canManageMatches } from '../utils/matchHelpers';
+import { canScoreMatch } from '../utils/matchHelpers';
 
 const STATUS_FILTERS = [
   { key: 'ALL', label: 'All' },
@@ -20,7 +21,10 @@ const STATUS_FILTERS = [
 export default function MatchesPage() {
   const { isAuthenticated, roleAssignment } = useAuth();
   const { selectedCollegeId } = useCollege();
-  const showCreateMatch = isAuthenticated && canManageMatches(roleAssignment);
+  const showCreateMatch =
+    isAuthenticated &&
+    (roleAssignment?.role === 'COLLEGE_ADMIN' ||
+      (roleAssignment?.role === 'PLATFORM_ADMIN' && !selectedCollegeId));
   const [searchParams, setSearchParams] = useSearchParams();
   const initialStatus = searchParams.get('status');
   const activeFilter = STATUS_FILTERS.some((f) => f.key === initialStatus)
@@ -76,39 +80,63 @@ export default function MatchesPage() {
 
   return (
     <div className="space-y-5">
-      {/* Page Heading */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between shadow-[var(--shadow-card)]">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink">Matches</h1>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Browse live fixtures, upcoming schedules, completed results, and scorecards.
-          </p>
-        </div>
-
-        {isAuthenticated && (
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={reload}
-              disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-canvas px-3.5 py-2 text-xs font-semibold text-ink hover:bg-surface-muted disabled:opacity-50 transition-colors cursor-pointer"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              Refresh
-            </button>
-            {showCreateMatch && (
+      {/* Page Banner */}
+      <PageBanner
+        icon={Activity}
+        title="Matches"
+        subtitle="Browse live fixtures, upcoming schedules, completed results, and scorecards."
+        actions={
+          isAuthenticated && (
+            <>
               <button
                 type="button"
-                onClick={() => setCreateOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-brand-hover transition-colors cursor-pointer"
+                onClick={reload}
+                disabled={loading}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/25 disabled:opacity-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-stadium"
               >
-                <Plus className="h-4 w-4" />
-                Create Match
+                <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} />
+                Refresh
               </button>
-            )}
+              {showCreateMatch && (
+                <button
+                  type="button"
+                  onClick={() => setCreateOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-900 shadow-xs hover:bg-amber-300 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-stadium"
+                >
+                  <Plus className="h-4 w-4" />
+                  Create Match
+                </button>
+              )}
+            </>
+          )
+        }
+      >
+        {isAuthenticated && (
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 backdrop-blur-xs">
+              <span className="h-2 w-2 rounded-full bg-rose-400" aria-hidden="true" />
+              <span className="text-xs font-medium text-emerald-100">Live</span>
+              <span className="text-sm font-extrabold text-white tabular-nums">
+                {countsByFilter.IN_PROGRESS}
+              </span>
+            </div>
+            <div className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 backdrop-blur-xs">
+              <span className="h-2 w-2 rounded-full bg-blue-300" aria-hidden="true" />
+              <span className="text-xs font-medium text-emerald-100">Upcoming</span>
+              <span className="text-sm font-extrabold text-white tabular-nums">
+                {countsByFilter.SCHEDULED}
+              </span>
+            </div>
+            <div className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 backdrop-blur-xs">
+              <span className="h-2 w-2 rounded-full bg-emerald-300" aria-hidden="true" />
+              <span className="text-xs font-medium text-emerald-100">Completed</span>
+              <span className="text-sm font-extrabold text-white tabular-nums">
+                {countsByFilter.COMPLETED}
+              </span>
+            </div>
           </div>
         )}
-      </div>
+      </PageBanner>
 
       {/* Public Users Guard */}
       {!isAuthenticated && <PublicMatchAccessPanel />}
@@ -142,6 +170,8 @@ export default function MatchesPage() {
             <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Match status filters">
               {STATUS_FILTERS.map((filter) => {
                 const isActive = activeFilter === filter.key;
+                const showLiveDot =
+                  filter.key === 'IN_PROGRESS' && countsByFilter.IN_PROGRESS > 0;
                 return (
                   <button
                     key={filter.key}
@@ -149,12 +179,18 @@ export default function MatchesPage() {
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => handleSelectFilter(filter.key)}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ${
                       isActive
                         ? 'bg-brand text-white shadow-xs'
                         : 'border border-border bg-canvas text-ink-secondary hover:bg-surface-muted hover:text-ink'
                     }`}
                   >
+                    {showLiveDot && (
+                      <span
+                        className={`h-2 w-2 rounded-full bg-live ${isActive ? 'ring-1 ring-white/80' : ''}`}
+                        aria-hidden="true"
+                      />
+                    )}
                     <span>{filter.label}</span>
                     <span
                       className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
@@ -241,7 +277,7 @@ export default function MatchesPage() {
                   key={match.id}
                   match={match}
                   scorecard={scorecardsByMatchId[match.id]}
-                  showScorerShortcut={showCreateMatch}
+                  showScorerShortcut={canScoreMatch(roleAssignment, match)}
                 />
               ))}
             </div>

@@ -28,6 +28,7 @@ import { useAuth } from '../context/AuthContext';
 import { matchApi, teamApi, tournamentApi } from '../services/apiClient';
 import {
   canManageMatches,
+  canScoreMatch,
   getTeamBadgeClass,
   getTeamInitials,
 } from '../utils/matchHelpers';
@@ -619,7 +620,7 @@ export default function TournamentDetailPage() {
                     key={m.id}
                     match={m}
                     scorecard={scorecardsByMatchId[m.id]}
-                    canManage={canManage}
+                    showScorerShortcut={canScoreMatch(roleAssignment, tournament)}
                   />
                 ))}
               </div>

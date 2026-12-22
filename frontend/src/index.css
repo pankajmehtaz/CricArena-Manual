@@ -3,31 +3,36 @@
 @theme {
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
-  /* CricArena Light Theme Tokens */
-  --color-canvas: #F6F8F9;
+  /* CricArena Stadium Night + Legacy Light Theme Tokens */
+  --color-canvas: #F1F5F4;
+  --color-surface-page: #F1F5F4;
   --color-surface: #FFFFFF;
   --color-surface-muted: #F1F5F9;
   --color-surface-mint: #ECFDF5;
-  --color-border: #E2E8F0;
+  --color-border: rgba(226, 232, 240, 0.7);
 
-  --color-brand: #0D9488;
-  --color-brand-hover: #0F766E;
+  --color-pitch: #064E3B;
+  --color-brand: #0F766E;
+  --color-brand-hover: #0D5E57;
   --color-brand-soft: #CCFBF1;
+  --color-stadium: #0B1F3A;
+  --color-gold: #F59E0B;
 
-  --color-pitch: #15803D;
   --color-pitch-soft: #DCFCE7;
+  --color-upcoming: #2563EB;
+  --color-completed: #475569;
+  --color-boundary: #7C3AED;
+  --color-boundary-soft: #EDE9FE;
 
-  --color-boundary: #D97706;
-  --color-boundary-soft: #FEF3C7;
-
-  --color-live: #DC2626;
-  --color-live-soft: #FEE2E2;
+  --color-live: #E11D48;
+  --color-live-soft: #FFE4E6;
+  --color-wicket: #BE123C;
 
   --color-ink: #0F172A;
   --color-ink-secondary: #475569;
   --color-ink-muted: #94A3B8;
 
-  --shadow-card: 0 2px 8px rgba(15, 23, 42, 0.05);
+  --shadow-card: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
   --shadow-nav: 0 8px 24px rgba(15, 23, 42, 0.08);
 }
 
@@ -37,7 +42,7 @@
 
 body {
   font-family: var(--font-sans);
-  background-color: var(--color-canvas);
+  background-color: var(--color-surface-page);
   color: var(--color-ink);
   margin: 0;
 }

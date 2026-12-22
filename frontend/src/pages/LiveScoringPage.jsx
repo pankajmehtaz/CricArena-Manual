@@ -17,7 +17,7 @@ import AuthRequiredCard from '../components/common/AuthRequiredCard';
 import StatusBadge from '../components/common/StatusBadge';
 import { useAuth } from '../context/AuthContext';
 import { matchApi } from '../services/apiClient';
-import { canManageMatches } from '../utils/matchHelpers';
+import { canScoreMatch } from '../utils/matchHelpers';
 
 const DISMISSAL_OPTIONS = [
   { value: 'BOWLED', label: 'Bowled' },
@@ -58,9 +58,9 @@ function formatBallChip(d) {
 export default function LiveScoringPage() {
   const { matchId } = useParams();
   const { isAuthenticated, roleAssignment } = useAuth();
-  const canScore = isAuthenticated && canManageMatches(roleAssignment);
 
   const [match, setMatch] = useState(null);
+  const canScore = isAuthenticated && Boolean(match) && canScoreMatch(roleAssignment, match);
   const [inningsList, setInningsList] = useState([]);
   const [playingXI, setPlayingXI] = useState({ teamAPlayers: [], teamBPlayers: [] });
   const [scorecard, setScorecard] = useState(null);
@@ -371,16 +371,19 @@ export default function LiveScoringPage() {
           title="Sign in to open Live Scorer"
           description="Only authorized match officials can record deliveries."
         />
-      ) : !canScore ? (
-        <div className="rounded-2xl border border-live-soft bg-live-soft/50 p-6 text-sm text-live flex items-center gap-2">
-          <ShieldAlert className="h-5 w-5 shrink-0" />
-          <span>Only Platform Administrators and College Administrators can operate the live scoring console.</span>
-        </div>
       ) : loading ? (
         <div className="h-64 animate-pulse rounded-2xl border border-border bg-surface p-6" />
       ) : !match ? (
         <div className="rounded-2xl border border-live-soft bg-live-soft/50 p-6 text-sm text-live">
           {error || 'Match not found.'}
+        </div>
+      ) : !canScore ? (
+        <div className="rounded-2xl border border-live-soft bg-live-soft/50 p-6 text-sm text-live flex items-center gap-2">
+          <ShieldAlert className="h-5 w-5 shrink-0" />
+          <span>
+            Only the host College Administrator (or Platform Admin for Inter-College tournaments)
+            can operate the live scoring console.
+          </span>
         </div>
       ) : match.status === 'SCHEDULED' ? (
         <div className="rounded-2xl border border-border bg-surface p-8 text-center space-y-4">

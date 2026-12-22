@@ -12,6 +12,7 @@ public class MatchResponse {
     private Long id;
     private Long tournamentId;
     private String tournamentName;
+    private Long tournamentCollegeId;
     private Long teamAId;
     private String teamAName;
     private Long teamBId;
@@ -82,6 +83,14 @@ public class MatchResponse {
 
     public void setTournamentName(String tournamentName) {
         this.tournamentName = tournamentName;
+    }
+
+    public Long getTournamentCollegeId() {
+        return tournamentCollegeId;
+    }
+
+    public void setTournamentCollegeId(Long tournamentCollegeId) {
+        this.tournamentCollegeId = tournamentCollegeId;
     }
 
     public Long getTeamAId() {

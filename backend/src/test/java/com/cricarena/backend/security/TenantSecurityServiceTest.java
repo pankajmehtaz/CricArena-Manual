@@ -1,12 +1,14 @@
 package com.cricarena.backend.security;
 
 import com.cricarena.backend.entity.College;
+import com.cricarena.backend.entity.Match;
 import com.cricarena.backend.entity.Player;
 import com.cricarena.backend.entity.Team;
 import com.cricarena.backend.entity.Tournament;
 import com.cricarena.backend.entity.User;
 import com.cricarena.backend.entity.UserRoleAssignment;
 import com.cricarena.backend.entity.enums.UserRole;
+import com.cricarena.backend.repository.MatchRepository;
 import com.cricarena.backend.repository.PlayerRepository;
 import com.cricarena.backend.repository.TeamRepository;
 import com.cricarena.backend.repository.TournamentRepository;
@@ -51,6 +53,9 @@ class TenantSecurityServiceTest {
     @Mock
     private com.cricarena.backend.repository.CaptainApplicationRepository captainApplicationRepository;
 
+    @Mock
+    private MatchRepository matchRepository;
+
     private TenantSecurityService tenantSecurityService;
 
     @BeforeEach
@@ -61,7 +66,8 @@ class TenantSecurityServiceTest {
                 tournamentRepository,
                 teamRepository,
                 playerRepository,
-                captainApplicationRepository
+                captainApplicationRepository,
+                matchRepository
         );
         SecurityContextHolder.clearContext();
     }
@@ -210,5 +216,64 @@ class TenantSecurityServiceTest {
         assertFalse(tenantSecurityService.canAddPlayerToTeam(10L));
         assertFalse(tenantSecurityService.canManagePlayer(100L));
         assertFalse(tenantSecurityService.canRegisterTeamForTournament(1L, 10L));
+    }
+
+    @Test
+    @DisplayName("Campus matches are scored strictly by that college's College Admin; Platform Admin is restricted to inter-college matches")
+    void canScoreMatch_enforcesCampusOwnership() {
+        College iitd = createCollege(1L, "IIT Delhi");
+        College bits = createCollege(2L, "BITS Pilani");
+
+        Tournament campusTournament = new Tournament();
+        campusTournament.setId(10L);
+        campusTournament.setCollege(iitd);
+
+        Tournament interCollegeTournament = new Tournament();
+        interCollegeTournament.setId(11L);
+        interCollegeTournament.setCollege(null);
+
+        Match campusMatch = new Match();
+        campusMatch.setId(100L);
+        campusMatch.setTournament(campusTournament);
+
+        Match interCollegeMatch = new Match();
+        interCollegeMatch.setId(101L);
+        interCollegeMatch.setTournament(interCollegeTournament);
+
+        when(tournamentRepository.findById(10L)).thenReturn(Optional.of(campusTournament));
+        when(tournamentRepository.findById(11L)).thenReturn(Optional.of(interCollegeTournament));
+        when(matchRepository.findById(100L)).thenReturn(Optional.of(campusMatch));
+        when(matchRepository.findById(101L)).thenReturn(Optional.of(interCollegeMatch));
+
+        // Platform Admin: blocked from campus match, allowed on inter-college match
+        authenticate("admin@cricarena.com", "PLATFORM_ADMIN");
+        assertFalse(tenantSecurityService.canCreateMatchForTournament(10L));
+        assertFalse(tenantSecurityService.canScoreMatch(100L));
+        assertTrue(tenantSecurityService.canCreateMatchForTournament(11L));
+        assertTrue(tenantSecurityService.canScoreMatch(101L));
+
+        // IITD College Admin: allowed on IITD match, blocked on inter-college match
+        String email = "admin@iitd.ac.in";
+        authenticate(email, "COLLEGE_ADMIN");
+        User user = new User("IITD Admin", email, "hash", true);
+        user.setId(2L);
+        UserRoleAssignment iitdAssignment = new UserRoleAssignment(user, UserRole.COLLEGE_ADMIN, iitd, null, true);
+        when(userRepository.findByEmail(email)).thenReturn(Optional.of(user));
+        when(userRoleAssignmentRepository.findByUser_IdAndActiveTrue(2L)).thenReturn(Optional.of(iitdAssignment));
+
+        assertTrue(tenantSecurityService.canCreateMatchForTournament(10L));
+        assertTrue(tenantSecurityService.canScoreMatch(100L));
+        assertFalse(tenantSecurityService.canScoreMatch(101L));
+
+        // BITS College Admin: blocked on IITD match
+        String bitsEmail = "admin@bits.ac.in";
+        authenticate(bitsEmail, "COLLEGE_ADMIN");
+        User bitsUser = new User("BITS Admin", bitsEmail, "hash", true);
+        bitsUser.setId(3L);
+        UserRoleAssignment bitsAssignment = new UserRoleAssignment(bitsUser, UserRole.COLLEGE_ADMIN, bits, null, true);
+        when(userRepository.findByEmail(bitsEmail)).thenReturn(Optional.of(bitsUser));
+        when(userRoleAssignmentRepository.findByUser_IdAndActiveTrue(3L)).thenReturn(Optional.of(bitsAssignment));
+
+        assertFalse(tenantSecurityService.canScoreMatch(100L));
     }
 }

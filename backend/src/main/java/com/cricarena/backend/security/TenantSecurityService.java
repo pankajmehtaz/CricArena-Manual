@@ -2,6 +2,7 @@ package com.cricarena.backend.security;
 
 import com.cricarena.backend.entity.CaptainApplication;
 import com.cricarena.backend.entity.College;
+import com.cricarena.backend.entity.Match;
 import com.cricarena.backend.entity.Player;
 import com.cricarena.backend.entity.Team;
 import com.cricarena.backend.entity.Tournament;
@@ -10,11 +11,13 @@ import com.cricarena.backend.entity.UserRoleAssignment;
 import com.cricarena.backend.entity.enums.CaptainApplicationStatus;
 import com.cricarena.backend.entity.enums.UserRole;
 import com.cricarena.backend.repository.CaptainApplicationRepository;
+import com.cricarena.backend.repository.MatchRepository;
 import com.cricarena.backend.repository.PlayerRepository;
 import com.cricarena.backend.repository.TeamRepository;
 import com.cricarena.backend.repository.TournamentRepository;
 import com.cricarena.backend.repository.UserRepository;
 import com.cricarena.backend.repository.UserRoleAssignmentRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -30,6 +33,7 @@ public class TenantSecurityService {
     private final TeamRepository teamRepository;
     private final PlayerRepository playerRepository;
     private final CaptainApplicationRepository captainApplicationRepository;
+    private final MatchRepository matchRepository;
 
     public TenantSecurityService(UserRepository userRepository,
                                  UserRoleAssignmentRepository userRoleAssignmentRepository,
@@ -37,12 +41,25 @@ public class TenantSecurityService {
                                  TeamRepository teamRepository,
                                  PlayerRepository playerRepository,
                                  CaptainApplicationRepository captainApplicationRepository) {
+        this(userRepository, userRoleAssignmentRepository, tournamentRepository, teamRepository,
+                playerRepository, captainApplicationRepository, null);
+    }
+
+    @Autowired
+    public TenantSecurityService(UserRepository userRepository,
+                                 UserRoleAssignmentRepository userRoleAssignmentRepository,
+                                 TournamentRepository tournamentRepository,
+                                 TeamRepository teamRepository,
+                                 PlayerRepository playerRepository,
+                                 CaptainApplicationRepository captainApplicationRepository,
+                                 MatchRepository matchRepository) {
         this.userRepository = userRepository;
         this.userRoleAssignmentRepository = userRoleAssignmentRepository;
         this.tournamentRepository = tournamentRepository;
         this.teamRepository = teamRepository;
         this.playerRepository = playerRepository;
         this.captainApplicationRepository = captainApplicationRepository;
+        this.matchRepository = matchRepository;
     }
 
     public String getCurrentUserEmail() {
@@ -322,5 +339,39 @@ public class TenantSecurityService {
             return assignment.getTeam() != null && assignment.getTeam().getId().equals(teamId);
         }
         return false;
+    }
+
+    public boolean canCreateMatchForTournament(Long tournamentId) {
+        if (tournamentId == null) {
+            return false;
+        }
+        Optional<Tournament> tournamentOpt = tournamentRepository.findById(tournamentId);
+        if (tournamentOpt.isEmpty()) {
+            return false;
+        }
+        College tournamentCollege = tournamentOpt.get().getCollege();
+        if (tournamentCollege == null) {
+            // Inter-college tournament matches are managed and scored by Platform Admin
+            return isPlatformAdmin();
+        }
+        // Campus tournament matches are managed and scored strictly by that college's College Admin
+        if (!isCollegeAdmin()) {
+            return false;
+        }
+        Optional<UserRoleAssignment> assignmentOpt = getCurrentRoleAssignment();
+        return assignmentOpt.isPresent() &&
+                assignmentOpt.get().getCollege() != null &&
+                assignmentOpt.get().getCollege().getId().equals(tournamentCollege.getId());
+    }
+
+    public boolean canScoreMatch(Long matchId) {
+        if (matchId == null || matchRepository == null) {
+            return false;
+        }
+        Optional<Match> matchOpt = matchRepository.findById(matchId);
+        if (matchOpt.isEmpty() || matchOpt.get().getTournament() == null) {
+            return false;
+        }
+        return canCreateMatchForTournament(matchOpt.get().getTournament().getId());
     }
 }

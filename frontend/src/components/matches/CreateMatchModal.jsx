@@ -36,14 +36,19 @@ export default function CreateMatchModal({ open, onClose, onCreated }) {
       .getAll()
       .then((list) => {
         if (!active) return;
-        const myCollegeId =
-          roleAssignment?.role === 'COLLEGE_ADMIN' ? roleAssignment?.collegeId : null;
+        const isCollegeAdmin = roleAssignment?.role === 'COLLEGE_ADMIN';
+        const isPlatformAdmin = roleAssignment?.role === 'PLATFORM_ADMIN';
+        const myCollegeId = isCollegeAdmin ? roleAssignment?.collegeId : null;
         const safe = Array.isArray(list)
           ? list.filter(
               (t) =>
                 t.status !== 'COMPLETED' &&
                 t.status !== 'CANCELLED' &&
-                (!myCollegeId || String(t.collegeId) === String(myCollegeId))
+                (isCollegeAdmin
+                  ? String(t.collegeId) === String(myCollegeId)
+                  : isPlatformAdmin
+                    ? t.collegeId == null
+                    : false)
             )
           : [];
         setTournaments(safe);

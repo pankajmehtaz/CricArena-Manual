@@ -17,7 +17,8 @@ import SquadManagementModal from '../squads/SquadManagementModal';
 import AddPlayerModal from '../players/AddPlayerModal';
 import { useAuth } from '../../context/AuthContext';
 import { matchApi, playerApi, squadApi, teamApi, tournamentApi } from '../../services/apiClient';
-import { getTeamInitials, getTeamMonogramClass } from '../../utils/teamHelpers';
+import { getTeamInitials } from '../../utils/teamHelpers';
+import { teamColor } from '../../utils/teamColor';
 
 export default function TeamCaptainDashboard() {
   const { roleAssignment } = useAuth();
@@ -116,44 +117,57 @@ export default function TeamCaptainDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Welcome Banner */}
-      <section className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-center gap-4">
+      {/* Welcome Hero Banner */}
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-pitch via-brand to-stadium text-white px-6 py-7 shadow-lg">
+        {/* Decorative vertical pitch markings */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-10"
+          style={{
+            backgroundImage:
+              'repeating-linear-gradient(90deg, rgba(255,255,255,0.5) 0 1px, transparent 1px 32px)',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-20 -right-16 h-64 w-64 rounded-full bg-amber-400/20 blur-3xl"
+        />
+
+        <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex items-center gap-4 min-w-0">
             <div
-              className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl font-black text-xl shadow-sm ${getTeamMonogramClass(
-                team?.name || 'My Team'
-              )}`}
+              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl font-black text-xl text-white ring-2 ring-white/25 shadow-sm"
+              style={{ backgroundColor: teamColor(team?.name || 'My Team') }}
             >
               {getTeamInitials(team?.name || 'TM', team?.shortName)}
             </div>
-            <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-0.5 text-xs font-bold text-brand-hover mb-1">
+            <div className="min-w-0">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-3 py-0.5 text-xs font-extrabold uppercase tracking-wide text-slate-900 mb-1.5">
                 <Shield className="h-3.5 w-3.5" />
                 Team Captain
               </div>
-              <h1 className="text-2xl font-extrabold tracking-tight text-ink">
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white truncate">
                 {team?.name || 'My Team'}
               </h1>
-              <p className="text-xs text-ink-secondary">
-                College: <span className="font-semibold text-ink">{team?.collegeName || '—'}</span> • Home: {team?.homeGround || 'Ground TBD'}
+              <p className="mt-0.5 text-xs sm:text-sm text-emerald-100">
+                College: <span className="font-semibold text-white">{team?.collegeName || '—'}</span> • Home: {team?.homeGround || 'Ground TBD'}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={loadCaptainData}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-canvas px-3.5 py-2 text-xs font-semibold text-ink hover:bg-surface-muted transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/25 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-stadium"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} />
               Refresh
             </button>
             {teamId && (
               <Link
                 to={`/teams/${teamId}`}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-brand-soft bg-surface-mint px-4 py-2 text-xs font-bold text-brand-hover hover:bg-brand-soft transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/15 px-4 py-2 text-xs font-bold text-white hover:bg-white/25 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-stadium"
               >
                 <Shield className="h-3.5 w-3.5" />
                 Team Profile
@@ -178,10 +192,10 @@ export default function TeamCaptainDashboard() {
       )}
 
       {/* Tournament Registrations & Squad Selection */}
-      <section className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
+      <section className="rounded-2xl border border-slate-200/70 bg-surface p-6 shadow-sm">
         <div className="flex items-center justify-between pb-4 border-b border-border">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-pitch-soft text-pitch">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
               <Trophy className="h-5 w-5" />
             </div>
             <div>
@@ -267,10 +281,10 @@ export default function TeamCaptainDashboard() {
       </section>
 
       {/* Team Fixtures & Results */}
-      <section className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
+      <section className="rounded-2xl border border-slate-200/70 bg-surface p-6 shadow-sm">
         <div className="flex items-center justify-between pb-4 border-b border-border">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-mint text-brand">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
               <Calendar className="h-5 w-5" />
             </div>
             <div>

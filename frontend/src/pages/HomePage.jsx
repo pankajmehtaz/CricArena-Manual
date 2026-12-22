@@ -13,6 +13,7 @@ import {
 import MatchCard from '../components/matches/MatchCard';
 import CreateMatchModal from '../components/matches/CreateMatchModal';
 import PublicMatchAccessPanel from '../components/matches/PublicMatchAccessPanel';
+import GuestLandingHero from '../components/home/GuestLandingHero';
 import NormalUserDashboard from '../components/dashboard/NormalUserDashboard';
 import CollegeAdminDashboard from '../components/dashboard/CollegeAdminDashboard';
 import TeamCaptainDashboard from '../components/dashboard/TeamCaptainDashboard';
@@ -122,46 +123,7 @@ export default function HomePage() {
   // Public Guest View
   return (
     <div className="space-y-6">
-      {/* Welcome / Header Hero Card */}
-      <section className="rounded-2xl border border-border bg-surface p-5 sm:p-6 shadow-[var(--shadow-card)]">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-mint px-3 py-1 text-xs font-bold text-brand-hover">
-              <Activity className="h-3.5 w-3.5" />
-              CricArena College Cricket Center
-            </span>
-            <h1 className="mt-2.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">
-              Live Cricket Scores & Match Center
-            </h1>
-            <p className="mt-1 text-sm text-ink-secondary">
-              Track live innings, browse upcoming fixtures, and inspect complete match scorecards.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Link
-              to="/matches"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-canvas px-4 py-2.5 text-sm font-semibold text-ink hover:bg-surface-muted transition-colors"
-            >
-              <Activity className="h-4 w-4 text-brand" />
-              <span>All Matches</span>
-            </Link>
-            <Link
-              to="/tournaments"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-canvas px-4 py-2.5 text-sm font-semibold text-ink hover:bg-surface-muted transition-colors"
-            >
-              <Trophy className="h-4 w-4 text-boundary" />
-              <span>Tournaments</span>
-            </Link>
-            <Link
-              to="/login"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white shadow-xs hover:bg-brand-hover transition-colors cursor-pointer"
-            >
-              <span>Sign In / Sign Up</span>
-            </Link>
-          </div>
-        </div>
-      </section>
+      <GuestLandingHero />
 
       {/* Quick Public Scorecard Lookup Panel */}
       <PublicMatchAccessPanel />

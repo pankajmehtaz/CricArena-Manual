@@ -9,21 +9,18 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import StatusBadge from '../common/StatusBadge';
-import {
-  getTeamInitials,
-  getTeamMonogramClass,
-} from '../../utils/teamHelpers';
+import { getTeamInitials } from '../../utils/teamHelpers';
+import { teamColor } from '../../utils/teamColor';
 
 export default function TeamCard({ team, onEdit, onDeactivate, canManage }) {
   const initials = getTeamInitials(team.name, team.shortName);
-  const monogramBg = getTeamMonogramClass(team.name);
 
   return (
     <div
-      className={`group relative flex flex-col justify-between rounded-2xl border bg-surface p-5 transition-all duration-200 hover:shadow-md ${
+      className={`group relative flex flex-col justify-between rounded-2xl border border-slate-200/70 bg-surface p-5 shadow-sm transition-all duration-200 hover:shadow-md ${
         team.active
-          ? 'border-border hover:border-brand/40 shadow-[var(--shadow-card)]'
-          : 'border-border/70 bg-surface/80 opacity-90'
+          ? 'hover:border-brand/40'
+          : 'bg-surface/80 opacity-90'
       }`}
     >
       <div>
@@ -31,7 +28,8 @@ export default function TeamCard({ team, onEdit, onDeactivate, canManage }) {
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3.5 min-w-0">
             <div
-              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-base font-black shadow-xs ${monogramBg}`}
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-base font-black text-white shadow-xs"
+              style={{ backgroundColor: teamColor(team.name) }}
               aria-label={`${team.name} monogram`}
             >
               {initials}
@@ -100,7 +98,7 @@ export default function TeamCard({ team, onEdit, onDeactivate, canManage }) {
       <div className="mt-5 flex items-center justify-between gap-2 border-t border-border/60 pt-3">
         <Link
           to={`/teams/${team.id}`}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-canvas px-3 py-1.5 text-xs font-bold text-ink-secondary hover:bg-brand-soft hover:text-brand-hover border border-border transition-colors"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-canvas px-3 py-1.5 text-xs font-bold text-ink-secondary hover:bg-brand-soft hover:text-brand-hover border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
         >
           <span>View Team</span>
           <ArrowRight className="h-3.5 w-3.5" />
@@ -111,7 +109,7 @@ export default function TeamCard({ team, onEdit, onDeactivate, canManage }) {
             <button
               type="button"
               onClick={() => onEdit?.(team)}
-              className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+              className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
               title="Edit team details"
             >
               <Edit3 className="h-3.5 w-3.5" />
@@ -122,7 +120,7 @@ export default function TeamCard({ team, onEdit, onDeactivate, canManage }) {
               <button
                 type="button"
                 onClick={() => onDeactivate?.(team)}
-                className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors"
+                className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2"
                 title="Deactivate team"
               >
                 <PowerOff className="h-3.5 w-3.5" />

@@ -89,6 +89,9 @@ class JwtSecurityIntegrationTest {
     @MockitoBean
     private ScorecardService scorecardService;
 
+    @MockitoBean(name = "tenantSecurityService")
+    private TenantSecurityService tenantSecurityService;
+
     @Test
     @DisplayName("Public endpoint GET /api/health allows unauthenticated access")
     void publicEndpoint_health_allowsUnauthenticatedAccess() throws Exception {

@@ -23,6 +23,7 @@ import com.cricarena.backend.service.TossService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -61,6 +62,7 @@ public class MatchController {
     }
 
     @PostMapping
+    @PreAuthorize("@tenantSecurityService.canCreateMatchForTournament(#request.tournamentId)")
     public ResponseEntity<MatchResponse> createMatch(@Valid @RequestBody MatchRequest request) {
         MatchResponse response = matchService.createMatch(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -82,6 +84,7 @@ public class MatchController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("@tenantSecurityService.canScoreMatch(#id)")
     public ResponseEntity<MatchResponse> updateMatch(
             @PathVariable Long id,
             @Valid @RequestBody MatchRequest request) {
@@ -90,12 +93,14 @@ public class MatchController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("@tenantSecurityService.canScoreMatch(#id)")
     public ResponseEntity<Void> deleteMatch(@PathVariable Long id) {
         matchService.deleteMatch(id);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{matchId}/playing-xi")
+    @PreAuthorize("@tenantSecurityService.canScoreMatch(#matchId)")
     public ResponseEntity<MatchPlayingXIResponse> setPlayingXI(
             @PathVariable Long matchId,
             @Valid @RequestBody PlayingXISelectionRequest request) {
@@ -119,6 +124,7 @@ public class MatchController {
     }
 
     @PostMapping("/{matchId}/toss")
+    @PreAuthorize("@tenantSecurityService.canScoreMatch(#matchId)")
     public ResponseEntity<TossResponse> recordToss(
             @PathVariable Long matchId,
             @Valid @RequestBody TossRequest request) {
@@ -134,6 +140,7 @@ public class MatchController {
     }
 
     @PostMapping("/{matchId}/innings/start")
+    @PreAuthorize("@tenantSecurityService.canScoreMatch(#matchId)")
     public ResponseEntity<InningsResponse> startInnings(
             @PathVariable Long matchId,
             @Valid @RequestBody StartInningsRequest request) {
@@ -157,6 +164,7 @@ public class MatchController {
     }
 
     @PostMapping("/{matchId}/deliveries")
+    @PreAuthorize("@tenantSecurityService.canScoreMatch(#matchId)")
     public ResponseEntity<DeliveryResultResponse> recordDelivery(
             @PathVariable Long matchId,
             @Valid @RequestBody RecordDeliveryRequest request) {
@@ -172,6 +180,7 @@ public class MatchController {
     }
 
     @PostMapping("/{matchId}/bowler")
+    @PreAuthorize("@tenantSecurityService.canScoreMatch(#matchId)")
     public ResponseEntity<InningsResponse> changeBowler(
             @PathVariable Long matchId,
             @Valid @RequestBody ChangeBowlerRequest request) {

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import AuthRequiredCard from '../components/common/AuthRequiredCard';
 import StatusBadge from '../components/common/StatusBadge';
+import PageBanner from '../components/ui/PageBanner';
 import TournamentFormModal, {
   formatTournamentType,
 } from '../components/tournaments/TournamentFormModal';
@@ -20,6 +21,14 @@ import { useAuth } from '../context/AuthContext';
 import { useCollege } from '../context/CollegeContext';
 import { tournamentApi } from '../services/apiClient';
 import { canManageMatches } from '../utils/matchHelpers';
+
+const TOURNAMENT_STRIP_BY_STATUS = {
+  PUBLISHED: 'bg-gradient-to-r from-emerald-600 via-teal-500 to-emerald-400',
+  DRAFT: 'bg-gradient-to-r from-slate-500 to-slate-400',
+  SCHEDULED: 'bg-gradient-to-r from-blue-600 to-sky-400',
+  COMPLETED: 'bg-gradient-to-r from-amber-500 to-yellow-400',
+  CANCELLED: 'bg-gradient-to-r from-rose-600 to-pink-500',
+};
 
 const STATUS_FILTERS = [
   { key: 'ALL', label: 'All' },
@@ -34,6 +43,7 @@ export default function TournamentsPage() {
   const { isAuthenticated, roleAssignment } = useAuth();
   const { selectedCollegeId } = useCollege();
   const canManage = isAuthenticated && canManageMatches(roleAssignment);
+  const isCollegeAdmin = roleAssignment?.role === 'COLLEGE_ADMIN';
   const isCaptain = roleAssignment?.role === 'TEAM_CAPTAIN';
 
   const [tournaments, setTournaments] = useState([]);
@@ -124,39 +134,37 @@ export default function TournamentsPage() {
 
   return (
     <div className="space-y-5">
-      {/* Page Heading */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between shadow-[var(--shadow-card)]">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink">Tournaments</h1>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Organize competitions, manage schedules, and register participating teams.
-          </p>
-        </div>
-
-        {isAuthenticated && (
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={loadTournaments}
-              disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-canvas px-3.5 py-2 text-xs font-semibold text-ink hover:bg-surface-muted disabled:opacity-50 transition-colors cursor-pointer"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              Refresh
-            </button>
-            {canManage && (
+      {/* Page Banner */}
+      <PageBanner
+        icon={Trophy}
+        title="Tournaments"
+        subtitle="Organize competitions, manage schedules, and register participating teams."
+        actions={
+          isAuthenticated && (
+            <>
               <button
                 type="button"
-                onClick={openCreateModal}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-brand-hover transition-colors cursor-pointer"
+                onClick={loadTournaments}
+                disabled={loading}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/25 disabled:opacity-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-stadium"
               >
-                <Plus className="h-4 w-4" />
-                Create Tournament
+                <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} />
+                Refresh
               </button>
-            )}
-          </div>
-        )}
-      </div>
+              {canManage && (
+                <button
+                  type="button"
+                  onClick={openCreateModal}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-900 shadow-xs hover:bg-amber-300 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-stadium"
+                >
+                  <Plus className="h-4 w-4" />
+                  Create Tournament
+                </button>
+              )}
+            </>
+          )
+        }
+      />
 
       {/* Auth Guard */}
       {!isAuthenticated && (
@@ -201,7 +209,7 @@ export default function TournamentsPage() {
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setStatusFilter(filter.key)}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ${
                       isActive
                         ? 'bg-brand text-white shadow-xs'
                         : 'border border-border bg-canvas text-ink-secondary hover:bg-surface-muted hover:text-ink'
@@ -223,11 +231,11 @@ export default function TournamentsPage() {
 
           {/* Loading State */}
           {loading && (
-            <div className="grid gap-4 md:grid-cols-2">
-              {[1, 2, 3, 4].map((n) => (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+              {[1, 2, 3].map((n) => (
                 <div
                   key={n}
-                  className="h-44 animate-pulse rounded-2xl border border-border bg-surface p-5"
+                  className="h-44 animate-pulse motion-reduce:animate-none rounded-2xl border border-slate-200/70 bg-surface p-5 shadow-sm"
                 >
                   <div className="h-5 w-1/2 rounded bg-surface-muted" />
                   <div className="mt-3 h-3 w-1/3 rounded bg-surface-muted" />
@@ -303,64 +311,91 @@ export default function TournamentsPage() {
 
           {/* Tournament Cards Grid */}
           {!loading && !error && filteredTournaments.length > 0 && (
-            <div className="grid gap-4 md:grid-cols-2">
-              {filteredTournaments.map((t) => (
-                <article
-                  key={t.id}
-                  className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-card)] hover:border-brand/40 transition-all"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-surface-mint px-2.5 py-0.5 text-[11px] font-bold text-brand-hover">
-                          <Trophy className="h-3 w-3" />
-                          {formatTournamentType(t.format)}
-                        </span>
-                        <h2 className="mt-2 truncate text-lg font-extrabold text-ink">
-                          {t.name}
-                        </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+              {filteredTournaments.map((t) => {
+                const stripClass =
+                  TOURNAMENT_STRIP_BY_STATUS[t.status] ||
+                  'bg-gradient-to-r from-slate-400 to-slate-300';
+
+                return (
+                  <article
+                    key={t.id}
+                    className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/70 bg-surface shadow-sm hover:border-brand/40 hover:shadow-md transition-all"
+                  >
+                    <div className={`h-1.5 w-full ${stripClass}`} aria-hidden="true" />
+                    <div className="flex flex-1 flex-col justify-between p-5">
+                      <div>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-surface-mint px-2.5 py-0.5 text-[11px] font-bold text-brand-hover">
+                              <Trophy className="h-3 w-3" />
+                              {formatTournamentType(t.format)}
+                            </span>
+                            <h2 className="mt-2 truncate text-lg font-extrabold text-ink">
+                              {t.name}
+                            </h2>
+                          </div>
+                          <StatusBadge status={t.status} label={t.status} />
+                        </div>
+
+                        <div className="mt-2 flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
+                          <Calendar className="h-3.5 w-3.5 text-ink-muted" />
+                          <span>
+                            {t.startDate} to {t.endDate}
+                          </span>
+                        </div>
+
+                        <p className="mt-3 line-clamp-2 text-sm text-ink-secondary">
+                          {t.description || 'No description provided.'}
+                        </p>
                       </div>
-                      <StatusBadge status={t.status} label={t.status} />
+
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3.5">
+                        {canManage ? (
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(t)}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-canvas px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                            Edit
+                          </button>
+                        ) : (
+                          <span />
+                        )}
+
+                        <Link
+                          to={`/tournaments/${t.id}`}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-brand-soft bg-surface-mint px-3.5 py-1.5 text-xs font-bold text-brand-hover hover:bg-brand-soft transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                        >
+                          <span>
+                            {canManage ? 'Manage & Teams' : isCaptain ? 'Details & Squad' : 'View Tournament'}
+                          </span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
                     </div>
+                  </article>
+                );
+              })}
 
-                    <div className="mt-2 flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
-                      <Calendar className="h-3.5 w-3.5 text-ink-muted" />
-                      <span>
-                        {t.startDate} to {t.endDate}
-                      </span>
-                    </div>
-
-                    <p className="mt-3 line-clamp-2 text-sm text-ink-secondary">
-                      {t.description || 'No description provided.'}
-                    </p>
+              {isCollegeAdmin && (
+                <button
+                  type="button"
+                  onClick={openCreateModal}
+                  className="flex min-h-[210px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-surface/60 p-6 text-center hover:border-brand hover:bg-surface-mint/40 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                >
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                    <Plus className="h-5 w-5" />
                   </div>
-
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3.5">
-                    {canManage ? (
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(t)}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-canvas px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted transition-colors cursor-pointer"
-                      >
-                        <Edit3 className="h-3.5 w-3.5" />
-                        Edit
-                      </button>
-                    ) : (
-                      <span />
-                    )}
-
-                    <Link
-                      to={`/tournaments/${t.id}`}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-brand-soft bg-surface-mint px-3.5 py-1.5 text-xs font-bold text-brand-hover hover:bg-brand-soft transition-colors"
-                    >
-                      <span>
-                        {canManage ? 'Manage & Teams' : isCaptain ? 'Details & Squad' : 'View Tournament'}
-                      </span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </div>
-                </article>
-              ))}
+                  <span className="text-sm font-extrabold text-ink">
+                    Create your next tournament
+                  </span>
+                  <span className="max-w-[220px] text-xs text-ink-secondary">
+                    Launch a new league or knockout competition for your campus teams.
+                  </span>
+                </button>
+              )}
             </div>
           )}
         </>

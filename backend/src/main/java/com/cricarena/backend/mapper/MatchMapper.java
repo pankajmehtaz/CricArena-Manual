@@ -29,6 +29,11 @@ public class MatchMapper {
         response.setId(match.getId());
         response.setTournamentId(match.getTournament().getId());
         response.setTournamentName(match.getTournament().getName());
+        response.setTournamentCollegeId(
+                match.getTournament().getCollege() != null
+                        ? match.getTournament().getCollege().getId()
+                        : null
+        );
         response.setTeamAId(match.getTeamA().getId());
         response.setTeamAName(match.getTeamA().getName());
         response.setTeamBId(match.getTeamB().getId());

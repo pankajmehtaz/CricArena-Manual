@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import AuthRequiredCard from '../components/common/AuthRequiredCard';
+import PageBanner from '../components/ui/PageBanner';
 import TeamCard from '../components/teams/TeamCard';
 import TeamFormModal from '../components/teams/TeamFormModal';
 import { useAuth } from '../context/AuthContext';
@@ -229,44 +230,37 @@ export default function TeamsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Page Heading & Actions */}
-      <div className="flex flex-col gap-4 rounded-3xl border border-border bg-surface p-5 sm:p-6 shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-soft text-brand-hover">
-              <Users className="h-4 w-4" />
-            </span>
-            <h1 className="text-2xl font-extrabold tracking-tight text-ink">Teams</h1>
-          </div>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Explore registered college cricket teams, home grounds, and squads.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={loadData}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-canvas px-3.5 py-2.5 text-xs font-bold text-ink-secondary hover:bg-surface hover:text-ink transition-colors disabled:opacity-50"
-            title="Refresh team list"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin text-brand' : ''}`} />
-            <span className="hidden sm:inline">Refresh</span>
-          </button>
-
-          {canCreate && (
+      {/* Page Banner */}
+      <PageBanner
+        icon={Users}
+        title="Teams"
+        subtitle="Explore registered college cricket teams, home grounds, and squads."
+        actions={
+          <>
             <button
               type="button"
-              onClick={handleCreateOpen}
-              className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-brand-hover transition-colors"
+              onClick={loadData}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/25 disabled:opacity-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-stadium"
+              title="Refresh team list"
             >
-              <Plus className="h-4 w-4" />
-              <span>Create Team</span>
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} />
+              <span>Refresh</span>
             </button>
-          )}
-        </div>
-      </div>
+
+            {canCreate && (
+              <button
+                type="button"
+                onClick={handleCreateOpen}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-900 shadow-xs hover:bg-amber-300 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-stadium"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Create Team</span>
+              </button>
+            )}
+          </>
+        }
+      />
 
       {/* Feedback Banner */}
       {feedback && (
@@ -297,21 +291,44 @@ export default function TeamsPage() {
 
       {/* Summary Statistics Bar */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-        <div className="rounded-2xl border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Total Teams</p>
-          <p className="mt-1 text-2xl font-black text-ink">{stats.total}</p>
+        <div className="flex items-start justify-between gap-3 rounded-2xl border border-slate-200/70 border-t-4 border-t-brand bg-surface p-4 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition motion-reduce:transform-none">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Total Teams</p>
+            <p className="mt-1 text-2xl font-black text-ink tabular-nums">{stats.total}</p>
+          </div>
+          <div className="rounded-xl bg-brand-soft p-2 text-brand" aria-hidden="true">
+            <Users className="h-5 w-5" />
+          </div>
         </div>
-        <div className="rounded-2xl border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-pitch">Active Teams</p>
-          <p className="mt-1 text-2xl font-black text-pitch">{stats.active}</p>
+
+        <div className="flex items-start justify-between gap-3 rounded-2xl border border-slate-200/70 border-t-4 border-t-emerald-600 bg-surface p-4 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition motion-reduce:transform-none">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Active Teams</p>
+            <p className="mt-1 text-2xl font-black text-emerald-700 tabular-nums">{stats.active}</p>
+          </div>
+          <div className="rounded-xl bg-emerald-50 p-2 text-emerald-600" aria-hidden="true">
+            <CheckCircle2 className="h-5 w-5" />
+          </div>
         </div>
-        <div className="rounded-2xl border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Inactive</p>
-          <p className="mt-1 text-2xl font-black text-ink-secondary">{stats.inactive}</p>
+
+        <div className="flex items-start justify-between gap-3 rounded-2xl border border-slate-200/70 border-t-4 border-t-slate-400 bg-surface p-4 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition motion-reduce:transform-none">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Inactive</p>
+            <p className="mt-1 text-2xl font-black text-ink-secondary tabular-nums">{stats.inactive}</p>
+          </div>
+          <div className="rounded-xl bg-slate-100 p-2 text-slate-600" aria-hidden="true">
+            <PowerOff className="h-5 w-5" />
+          </div>
         </div>
-        <div className="rounded-2xl border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-brand">Colleges</p>
-          <p className="mt-1 text-2xl font-black text-brand">{stats.collegesCount}</p>
+
+        <div className="flex items-start justify-between gap-3 rounded-2xl border border-slate-200/70 border-t-4 border-t-gold bg-surface p-4 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition motion-reduce:transform-none">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700">Colleges</p>
+            <p className="mt-1 text-2xl font-black text-amber-700 tabular-nums">{stats.collegesCount}</p>
+          </div>
+          <div className="rounded-xl bg-amber-50 p-2 text-amber-600" aria-hidden="true">
+            <Building2 className="h-5 w-5" />
+          </div>
         </div>
       </div>
 
@@ -332,7 +349,7 @@ export default function TeamsPage() {
                 key={tab.key}
                 type="button"
                 onClick={() => setStatusFilter(tab.key)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-colors ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ${
                   isSelected
                     ? 'bg-brand text-white shadow-xs'
                     : 'bg-canvas text-ink-secondary hover:bg-surface-muted hover:text-ink'

@@ -6,16 +6,18 @@ import {
   ArrowLeft,
   Award,
   Calendar,
+  Info,
   MapPin,
   Play,
   RefreshCw,
   Settings,
+  Trophy,
   Users,
 } from 'lucide-react';
 import StatusBadge from '../components/common/StatusBadge';
 import { useAuth } from '../context/AuthContext';
 import { matchApi } from '../services/apiClient';
-import { canManageMatches, formatMatchDateTime } from '../utils/matchHelpers';
+import { canScoreMatch, formatMatchDateTime } from '../utils/matchHelpers';
 
 function InningsScorecardView({ inn }) {
   if (!inn) return null;
@@ -206,18 +208,74 @@ function InningsScorecardView({ inn }) {
   );
 }
 
+/**
+ * Shared Playing XI two-column card grid used in both Match Details and Playing XI tabs.
+ */
+function PlayingXIGrid({ playingXI, teamAName, teamBName }) {
+  if (!playingXI) return null;
+  const sides = [
+    { name: playingXI.teamAName || teamAName, list: playingXI.teamAPlayers || [] },
+    { name: playingXI.teamBName || teamBName, list: playingXI.teamBPlayers || [] },
+  ];
+
+  return (
+    <div className="grid gap-5 md:grid-cols-2">
+      {sides.map((tm, idx) => (
+        <div key={idx} className="rounded-2xl border border-slate-200/70 bg-surface p-5 shadow-sm space-y-3">
+          <h3 className="text-base font-extrabold text-ink border-b border-border pb-2">
+            {tm.name} Playing XI ({tm.list.length})
+          </h3>
+          {tm.list.length === 0 ? (
+            <p className="text-xs text-ink-muted">Playing XI not announced yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {tm.list.map((p) => (
+                <div
+                  key={p.playerId}
+                  className="flex items-center justify-between rounded-xl border border-border bg-canvas px-3 py-2 text-xs"
+                >
+                  <div>
+                    <span className="font-bold text-ink">{p.playerName}</span>
+                    {p.captain && (
+                      <span className="ml-1.5 rounded bg-brand px-1.5 py-0.2 text-[10px] font-bold text-white">
+                        C
+                      </span>
+                    )}
+                    {p.wicketkeeper && (
+                      <span className="ml-1 rounded bg-pitch px-1.5 py-0.2 text-[10px] font-bold text-white">
+                        WK
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[11px] text-ink-secondary">
+                    {p.playingRole?.replace('_', ' ')}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function MatchDetailPage() {
   const { matchId } = useParams();
   const location = useLocation();
   const { isAuthenticated, roleAssignment } = useAuth();
-  const canManage = isAuthenticated && canManageMatches(roleAssignment);
 
   const isScorecardRoute = location.pathname.endsWith('/scorecard');
-  const [activeTab, setActiveTab] = useState(isScorecardRoute ? 'scorecard' : 'scorecard');
+  const [activeTab, setActiveTab] = useState(isScorecardRoute ? 'scorecard' : 'details');
   const [selectedInningsNum, setSelectedInningsNum] = useState(null);
+
+  useEffect(() => {
+    setActiveTab(isScorecardRoute ? 'scorecard' : 'details');
+  }, [matchId, isScorecardRoute]);
 
   const [scorecard, setScorecard] = useState(null);
   const [match, setMatch] = useState(null);
+  const canManage = isAuthenticated && Boolean(match) && canScoreMatch(roleAssignment, match);
   const [toss, setToss] = useState(null);
   const [playingXI, setPlayingXI] = useState(null);
   const [deliveries, setDeliveries] = useState([]);
@@ -405,6 +463,7 @@ export default function MatchDetailPage() {
           {/* Navigation Tabs */}
           <div className="flex flex-wrap items-center gap-2 border-b border-border pb-2">
             {[
+              { id: 'details', label: 'Match Details', icon: Info },
               { id: 'scorecard', label: 'Scorecard', icon: Activity },
               ...(playingXI ? [{ id: 'xi', label: 'Playing XI', icon: Users }] : []),
               ...(deliveries.length > 0 ? [{ id: 'commentary', label: 'Ball-by-Ball', icon: Play }] : []),
@@ -427,6 +486,76 @@ export default function MatchDetailPage() {
               );
             })}
           </div>
+
+          {/* Tab Content: Match Details (Ground, Toss, Schedule, Format, Playing XI) */}
+          {activeTab === 'details' && (
+            <div className="space-y-5">
+              <div className="rounded-2xl border border-slate-200/70 bg-surface p-5 shadow-sm">
+                <h3 className="text-base font-extrabold text-ink border-b border-border pb-3">
+                  Match Information
+                </h3>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 text-xs">
+                  <div className="rounded-xl border border-border bg-canvas p-3.5">
+                    <div className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-ink-muted text-[10px]">
+                      <Trophy className="h-3.5 w-3.5 text-brand" />
+                      Tournament
+                    </div>
+                    <p className="mt-1 font-bold text-ink text-sm">
+                      {match?.tournamentName || scorecard?.tournamentName || 'Tournament Match'}
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-border bg-canvas p-3.5">
+                    <div className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-ink-muted text-[10px]">
+                      <MapPin className="h-3.5 w-3.5 text-brand" />
+                      Ground / Venue
+                    </div>
+                    <p className="mt-1 font-bold text-ink text-sm">
+                      {match?.venue || 'Venue TBD'}
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-border bg-canvas p-3.5">
+                    <div className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-ink-muted text-[10px]">
+                      <Calendar className="h-3.5 w-3.5 text-brand" />
+                      Date &amp; Time
+                    </div>
+                    <p className="mt-1 font-bold text-ink text-sm">
+                      {match?.matchDateTime ? formatMatchDateTime(match.matchDateTime) : 'Scheduled'}
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-border bg-canvas p-3.5">
+                    <div className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-ink-muted text-[10px]">
+                      <Activity className="h-3.5 w-3.5 text-brand" />
+                      Format &amp; Overs
+                    </div>
+                    <p className="mt-1 font-bold text-ink text-sm">
+                      {match ? `${match.format} (${match.maxOvers} Overs)` : '—'}
+                    </p>
+                  </div>
+
+                  <div className="sm:col-span-2 rounded-xl border border-border bg-canvas p-3.5">
+                    <div className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-ink-muted text-[10px]">
+                      <Award className="h-3.5 w-3.5 text-amber-500" />
+                      Toss Won By
+                    </div>
+                    <p className="mt-1 font-bold text-ink text-sm">
+                      {toss?.tossWinnerTeamName
+                        ? `${toss.tossWinnerTeamName} won the toss and elected to ${toss.decision?.toLowerCase()}`
+                        : match?.tossWinnerTeamName
+                          ? `${match.tossWinnerTeamName} won the toss and elected to ${match.tossDecision?.toLowerCase()}`
+                          : 'Toss yet to be recorded'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {playingXI && (
+                <PlayingXIGrid playingXI={playingXI} teamAName={teamAName} teamBName={teamBName} />
+              )}
+            </div>
+          )}
 
           {/* Tab Content: Scorecard */}
           {activeTab === 'scorecard' && (
@@ -463,47 +592,7 @@ export default function MatchDetailPage() {
 
           {/* Tab Content: Playing XI */}
           {activeTab === 'xi' && playingXI && (
-            <div className="grid gap-5 md:grid-cols-2">
-              {[
-                { name: playingXI.teamAName || teamAName, list: playingXI.teamAPlayers || [] },
-                { name: playingXI.teamBName || teamBName, list: playingXI.teamBPlayers || [] },
-              ].map((tm, idx) => (
-                <div key={idx} className="rounded-2xl border border-border bg-surface p-5 space-y-3">
-                  <h3 className="text-base font-extrabold text-ink border-b border-border pb-2">
-                    {tm.name} Playing XI ({tm.list.length})
-                  </h3>
-                  {tm.list.length === 0 ? (
-                    <p className="text-xs text-ink-muted">Playing XI not announced yet.</p>
-                  ) : (
-                    <div className="space-y-2">
-                      {tm.list.map((p) => (
-                        <div
-                          key={p.playerId}
-                          className="flex items-center justify-between rounded-xl border border-border bg-canvas px-3 py-2 text-xs"
-                        >
-                          <div>
-                            <span className="font-bold text-ink">{p.playerName}</span>
-                            {p.captain && (
-                              <span className="ml-1.5 rounded bg-brand px-1.5 py-0.2 text-[10px] font-bold text-white">
-                                C
-                              </span>
-                            )}
-                            {p.wicketkeeper && (
-                              <span className="ml-1 rounded bg-pitch px-1.5 py-0.2 text-[10px] font-bold text-white">
-                                WK
-                              </span>
-                            )}
-                          </div>
-                          <span className="text-[11px] text-ink-secondary">
-                            {p.playingRole?.replace('_', ' ')}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
+            <PlayingXIGrid playingXI={playingXI} teamAName={teamAName} teamBName={teamBName} />
           )}
 
           {/* Tab Content: Ball-by-Ball Commentary */}

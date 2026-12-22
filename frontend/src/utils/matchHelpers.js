@@ -51,6 +51,27 @@ export function canManageMatches(roleAssignment) {
   return role === 'PLATFORM_ADMIN' || role === 'COLLEGE_ADMIN';
 }
 
+/**
+ * Checks whether the current user can create/setup/score a match for a given college scope.
+ * Campus matches (collegeId != null) are scored strictly by that college's COLLEGE_ADMIN.
+ * Inter-college matches (collegeId == null) are scored by PLATFORM_ADMIN.
+ */
+export function canScoreMatch(roleAssignment, matchOrTournament = null) {
+  const role = roleAssignment?.role;
+  if (!role) return false;
+  const collegeId =
+    matchOrTournament && typeof matchOrTournament === 'object'
+      ? matchOrTournament.tournamentCollegeId ?? matchOrTournament.collegeId ?? null
+      : matchOrTournament;
+  if (collegeId != null && collegeId !== '') {
+    return (
+      role === 'COLLEGE_ADMIN' &&
+      String(roleAssignment?.collegeId) === String(collegeId)
+    );
+  }
+  return role === 'PLATFORM_ADMIN';
+}
+
 export function getTeamRowsForCard(match, scorecard) {
   const inn1 = scorecard?.innings1 || null;
   const inn2 = scorecard?.innings2 || null;

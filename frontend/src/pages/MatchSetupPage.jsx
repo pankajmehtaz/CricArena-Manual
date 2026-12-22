@@ -18,7 +18,7 @@ import AuthRequiredCard from '../components/common/AuthRequiredCard';
 import StatusBadge from '../components/common/StatusBadge';
 import { useAuth } from '../context/AuthContext';
 import { matchApi, playerApi, squadApi } from '../services/apiClient';
-import { canManageMatches } from '../utils/matchHelpers';
+import { canScoreMatch } from '../utils/matchHelpers';
 
 function TeamPlayingXICard({
   teamId,
@@ -303,10 +303,9 @@ export default function MatchSetupPage() {
   const navigate = useNavigate();
   const { isAuthenticated, roleAssignment } = useAuth();
 
-  const canManageAll = isAuthenticated && canManageMatches(roleAssignment);
-  const myTeamId = roleAssignment?.role === 'TEAM_CAPTAIN' ? roleAssignment?.teamId : null;
-
   const [match, setMatch] = useState(null);
+  const canManageAll = isAuthenticated && Boolean(match) && canScoreMatch(roleAssignment, match);
+  const myTeamId = roleAssignment?.role === 'TEAM_CAPTAIN' ? roleAssignment?.teamId : null;
   const [teamAPlayers, setTeamAPlayers] = useState([]);
   const [teamBPlayers, setTeamBPlayers] = useState([]);
   const [savedXI, setSavedXI] = useState({ teamAPlayers: [], teamBPlayers: [] });
@@ -588,7 +587,7 @@ export default function MatchSetupPage() {
                 >
                   View Scorecard
                 </Link>
-                {isInProgress && !isCompleted && (
+                {canManageAll && isInProgress && !isCompleted && (
                   <Link
                     to={`/matches/${matchId}/score`}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-live px-4 py-2 text-xs font-bold text-white shadow-sm hover:opacity-90"

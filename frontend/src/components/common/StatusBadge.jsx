@@ -46,8 +46,9 @@ const STATUS_STYLES = {
   },
   ACTIVE: {
     label: 'ACTIVE',
-    classes: 'bg-pitch-soft text-pitch border border-pitch/20',
+    classes: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
     dot: true,
+    dotClass: 'bg-emerald-600',
   },
   INACTIVE: {
     label: 'INACTIVE',
@@ -67,7 +68,12 @@ export default function StatusBadge({ status, label }) {
     <span
       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-wide ${cfg.classes}`}
     >
-      {cfg.dot && <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />}
+      {cfg.dot && (
+        <span
+          className={`h-1.5 w-1.5 rounded-full ${cfg.dotClass || 'bg-white'} animate-pulse motion-reduce:animate-none`}
+          aria-hidden="true"
+        />
+      )}
       {label || cfg.label}
     </span>
   );
