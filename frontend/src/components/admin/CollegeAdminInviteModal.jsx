@@ -117,7 +117,7 @@ export default function CollegeAdminInviteModal({ open, onClose, colleges = [], 
               <div>
                 <p className="font-bold">Invitation created for {createdInvitation.email}</p>
                 <p className="mt-0.5 text-ink-secondary">
-                  Share this activation link with the College Administrator (valid 24 hours).
+                  An invitation email has been dispatched (when SMTP is configured). You can also copy the backup activation link below (valid 24 hours).
                 </p>
               </div>
             </div>
@@ -125,7 +125,7 @@ export default function CollegeAdminInviteModal({ open, onClose, colleges = [], 
             {createdInvitation.invitationUrl && (
               <div className="rounded-xl border border-border bg-canvas p-3 space-y-2">
                 <span className="block text-[10px] font-bold uppercase tracking-wider text-ink-secondary">
-                  Activation Link
+                  Backup Activation Link
                 </span>
                 <p className="text-[11px] font-mono text-ink break-all select-all bg-surface rounded-lg border border-border p-2">
                   {createdInvitation.invitationUrl}

@@ -9,11 +9,13 @@ import com.cricarena.backend.mapper.CollegeMapper;
 import com.cricarena.backend.repository.CollegeRepository;
 import com.cricarena.backend.service.CollegeService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Locale;
 
 @Service
+@Transactional
 public class CollegeServiceImpl implements CollegeService {
 
     private final CollegeRepository collegeRepository;
@@ -40,6 +42,7 @@ public class CollegeServiceImpl implements CollegeService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<CollegeResponse> getAllColleges() {
         return collegeRepository.findAll()
                 .stream()
@@ -48,6 +51,7 @@ public class CollegeServiceImpl implements CollegeService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<CollegeResponse> getActiveColleges() {
         return collegeRepository.findAllByActiveTrue()
                 .stream()
@@ -56,6 +60,7 @@ public class CollegeServiceImpl implements CollegeService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public CollegeResponse getCollegeById(Long id) {
         College college = collegeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("College not found with id: " + id));

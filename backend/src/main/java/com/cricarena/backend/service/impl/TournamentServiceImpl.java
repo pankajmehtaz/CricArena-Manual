@@ -10,10 +10,12 @@ import com.cricarena.backend.repository.CollegeRepository;
 import com.cricarena.backend.repository.TournamentRepository;
 import com.cricarena.backend.service.TournamentService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
+@Transactional
 public class TournamentServiceImpl implements TournamentService {
 
     private final TournamentRepository tournamentRepository;
@@ -44,6 +46,7 @@ public class TournamentServiceImpl implements TournamentService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public TournamentResponse getTournamentById(Long id) {
         Tournament tournament = tournamentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Tournament not found with id: " + id));
@@ -51,6 +54,7 @@ public class TournamentServiceImpl implements TournamentService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<TournamentResponse> getAllTournaments() {
         return tournamentRepository.findAll()
                 .stream()
