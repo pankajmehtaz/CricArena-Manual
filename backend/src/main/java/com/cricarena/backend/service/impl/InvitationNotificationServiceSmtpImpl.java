@@ -6,6 +6,7 @@ import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Primary;
 import org.springframework.mail.MailException;
@@ -14,14 +15,23 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.util.HtmlUtils;
+import tools.jackson.databind.ObjectMapper;
 
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Map;
 
 /**
- * Dispatches college admin invitations over SMTP when credentials are configured,
- * otherwise delegates to {@link InvitationNotificationServiceDevImpl}.
+ * Dispatches college admin invitations via Brevo HTTPS API (for cloud hosts that block SMTP ports)
+ * or SMTP when configured, otherwise delegates to {@link InvitationNotificationServiceDevImpl}.
  */
 @Service
 @Primary
@@ -29,28 +39,89 @@ public class InvitationNotificationServiceSmtpImpl implements InvitationNotifica
 
     private static final Logger log = LoggerFactory.getLogger(InvitationNotificationServiceSmtpImpl.class);
     private static final DateTimeFormatter EXPIRY_FORMATTER = DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a");
+    private static final String DEFAULT_BREVO_URL = "https://api.brevo.com/v3/smtp/email";
 
     private final ObjectProvider<JavaMailSender> mailSenderProvider;
     private final InvitationNotificationServiceDevImpl devFallbackService;
     private final String mailUsername;
     private final String mailPassword;
     private final String fromAddress;
+    private final String brevoApiKey;
+    private final String brevoApiUrl;
+    private final HttpClient httpClient;
+    private final ObjectMapper objectMapper;
 
+    public InvitationNotificationServiceSmtpImpl(
+            ObjectProvider<JavaMailSender> mailSenderProvider,
+            InvitationNotificationServiceDevImpl devFallbackService,
+            String mailUsername,
+            String mailPassword,
+            String fromAddress) {
+        this(
+                mailSenderProvider,
+                devFallbackService,
+                mailUsername,
+                mailPassword,
+                fromAddress,
+                "",
+                DEFAULT_BREVO_URL,
+                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build()
+        );
+    }
+
+    @Autowired
     public InvitationNotificationServiceSmtpImpl(
             ObjectProvider<JavaMailSender> mailSenderProvider,
             InvitationNotificationServiceDevImpl devFallbackService,
             @Value("${spring.mail.username:}") String mailUsername,
             @Value("${spring.mail.password:}") String mailPassword,
-            @Value("${app.mail.from:}") String fromAddress) {
+            @Value("${app.mail.from:}") String fromAddress,
+            @Value("${app.brevo.api-key:}") String brevoApiKey,
+            @Value("${app.brevo.api-url:" + DEFAULT_BREVO_URL + "}") String brevoApiUrl) {
+        this(
+                mailSenderProvider,
+                devFallbackService,
+                mailUsername,
+                mailPassword,
+                fromAddress,
+                brevoApiKey,
+                brevoApiUrl,
+                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build()
+        );
+    }
+
+    public InvitationNotificationServiceSmtpImpl(
+            ObjectProvider<JavaMailSender> mailSenderProvider,
+            InvitationNotificationServiceDevImpl devFallbackService,
+            String mailUsername,
+            String mailPassword,
+            String fromAddress,
+            String brevoApiKey,
+            String brevoApiUrl,
+            HttpClient httpClient) {
         this.mailSenderProvider = mailSenderProvider;
         this.devFallbackService = devFallbackService;
         this.mailUsername = mailUsername;
         this.mailPassword = mailPassword;
         this.fromAddress = fromAddress;
+        this.brevoApiKey = brevoApiKey;
+        this.brevoApiUrl = StringUtils.hasText(brevoApiUrl) ? brevoApiUrl.trim() : DEFAULT_BREVO_URL;
+        this.httpClient = httpClient;
+        this.objectMapper = new ObjectMapper();
     }
 
     @Override
     public void sendInvitationEmail(String recipientEmail, String collegeName, String invitationUrl, LocalDateTime expiresAt) {
+        String formattedExpiry = expiresAt != null ? expiresAt.format(EXPIRY_FORMATTER) : "24 hours";
+        String subject = "CricArena College Admin Invitation — " + collegeName;
+        String textBody = buildPlainTextBody(collegeName, invitationUrl, formattedExpiry);
+        String htmlBody = buildHtmlBody(collegeName, invitationUrl, formattedExpiry);
+
+        if (StringUtils.hasText(brevoApiKey)) {
+            sendViaBrevo(recipientEmail, collegeName, invitationUrl, expiresAt, subject, textBody, htmlBody);
+            return;
+        }
+
         JavaMailSender mailSender = mailSenderProvider.getIfAvailable();
         if (mailSender == null || !StringUtils.hasText(mailUsername) || !StringUtils.hasText(mailPassword)) {
             devFallbackService.sendInvitationEmail(recipientEmail, collegeName, invitationUrl, expiresAt);
@@ -58,18 +129,14 @@ public class InvitationNotificationServiceSmtpImpl implements InvitationNotifica
         }
 
         String sender = StringUtils.hasText(fromAddress) ? fromAddress.trim() : mailUsername.trim();
-        String formattedExpiry = expiresAt != null ? expiresAt.format(EXPIRY_FORMATTER) : "24 hours";
 
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
             helper.setFrom(sender);
             helper.setTo(recipientEmail);
-            helper.setSubject("CricArena College Admin Invitation — " + collegeName);
-            helper.setText(
-                    buildPlainTextBody(collegeName, invitationUrl, formattedExpiry),
-                    buildHtmlBody(collegeName, invitationUrl, formattedExpiry)
-            );
+            helper.setSubject(subject);
+            helper.setText(textBody, htmlBody);
             mailSender.send(message);
             log.info("Invitation email sent via SMTP to {} for college {}", recipientEmail, collegeName);
         } catch (MailException | MessagingException ex) {
@@ -78,6 +145,73 @@ public class InvitationNotificationServiceSmtpImpl implements InvitationNotifica
                     recipientEmail, collegeName, ex.getMessage(), ex);
             devFallbackService.sendInvitationEmail(recipientEmail, collegeName, invitationUrl, expiresAt);
         }
+    }
+
+    private void sendViaBrevo(
+            String recipientEmail,
+            String collegeName,
+            String invitationUrl,
+            LocalDateTime expiresAt,
+            String subject,
+            String textBody,
+            String htmlBody) {
+        String senderEmail = resolvePlainSenderEmail();
+        if (!StringUtils.hasText(senderEmail)) {
+            log.error("Cannot dispatch Brevo email: APP_MAIL_FROM / SPRING_MAIL_USERNAME is not configured.");
+            devFallbackService.sendInvitationEmail(recipientEmail, collegeName, invitationUrl, expiresAt);
+            return;
+        }
+
+        try {
+            Map<String, Object> payload = Map.of(
+                    "sender", Map.of("name", "CricArena", "email", senderEmail),
+                    "to", List.of(Map.of("email", recipientEmail)),
+                    "subject", subject,
+                    "htmlContent", htmlBody,
+                    "textContent", textBody
+            );
+            String json = objectMapper.writeValueAsString(payload);
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(brevoApiUrl))
+                    .timeout(Duration.ofSeconds(8))
+                    .header("accept", "application/json")
+                    .header("content-type", "application/json")
+                    .header("api-key", brevoApiKey.trim())
+                    .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            if (response.statusCode() >= 200 && response.statusCode() < 300) {
+                log.info("Invitation email sent via Brevo HTTPS API to {} for college {}", recipientEmail, collegeName);
+                return;
+            }
+
+            log.error("Brevo HTTPS API returned status {} while emailing {} for college {}: {}",
+                    response.statusCode(), recipientEmail, collegeName, response.body());
+            devFallbackService.sendInvitationEmail(recipientEmail, collegeName, invitationUrl, expiresAt);
+        } catch (IOException | RuntimeException ex) {
+            log.error("Failed to send invitation email via Brevo HTTPS API to {} for college {}: {}",
+                    recipientEmail, collegeName, ex.getMessage(), ex);
+            devFallbackService.sendInvitationEmail(recipientEmail, collegeName, invitationUrl, expiresAt);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            log.error("Interrupted while sending invitation email via Brevo HTTPS API to {}", recipientEmail, ex);
+            devFallbackService.sendInvitationEmail(recipientEmail, collegeName, invitationUrl, expiresAt);
+        }
+    }
+
+    private String resolvePlainSenderEmail() {
+        String raw = StringUtils.hasText(fromAddress) ? fromAddress.trim() : mailUsername.trim();
+        if (!StringUtils.hasText(raw)) {
+            return "";
+        }
+        int lt = raw.indexOf('<');
+        int gt = raw.indexOf('>');
+        if (lt >= 0 && gt > lt) {
+            return raw.substring(lt + 1, gt).trim();
+        }
+        return raw;
     }
 
     private String buildPlainTextBody(String collegeName, String invitationUrl, String formattedExpiry) {

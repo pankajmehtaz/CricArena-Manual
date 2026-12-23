@@ -12,9 +12,13 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.time.LocalDateTime;
 import java.util.Properties;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
@@ -56,7 +60,7 @@ class InvitationNotificationServiceSmtpImplTest {
         service.sendInvitationEmail(
                 "admin@ymca.edu",
                 "YMCA University",
-                "https://cricarena.vercel.app/invite/accept?token=abc-123",
+                "https://cricarena.vercel.app/accept-invitation?token=abc-123",
                 expiresAt
         );
 
@@ -78,7 +82,7 @@ class InvitationNotificationServiceSmtpImplTest {
         service.sendInvitationEmail(
                 "admin@ymca.edu",
                 "YMCA University",
-                "http://localhost:5173/invite/accept?token=abc-123",
+                "http://localhost:5173/accept-invitation?token=abc-123",
                 expiresAt
         );
 
@@ -86,7 +90,7 @@ class InvitationNotificationServiceSmtpImplTest {
         verify(devFallbackService).sendInvitationEmail(
                 "admin@ymca.edu",
                 "YMCA University",
-                "http://localhost:5173/invite/accept?token=abc-123",
+                "http://localhost:5173/accept-invitation?token=abc-123",
                 expiresAt
         );
     }
@@ -109,14 +113,91 @@ class InvitationNotificationServiceSmtpImplTest {
         assertThatCode(() -> service.sendInvitationEmail(
                 "admin@ymca.edu",
                 "YMCA University",
-                "https://cricarena.vercel.app/invite/accept?token=abc-123",
+                "https://cricarena.vercel.app/accept-invitation?token=abc-123",
                 expiresAt
         )).doesNotThrowAnyException();
 
         verify(devFallbackService).sendInvitationEmail(
                 "admin@ymca.edu",
                 "YMCA University",
-                "https://cricarena.vercel.app/invite/accept?token=abc-123",
+                "https://cricarena.vercel.app/accept-invitation?token=abc-123",
+                expiresAt
+        );
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void sendsViaBrevoHttpsApiWhenApiKeyConfigured() throws Exception {
+        HttpClient httpClient = mock(HttpClient.class);
+        HttpResponse<String> response = mock(HttpResponse.class);
+        when(response.statusCode()).thenReturn(201);
+        when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(response);
+
+        @SuppressWarnings("unchecked")
+        ObjectProvider<JavaMailSender> emptyProvider = mock(ObjectProvider.class);
+
+        InvitationNotificationServiceSmtpImpl service = new InvitationNotificationServiceSmtpImpl(
+                emptyProvider,
+                devFallbackService,
+                "mehtapanku350@gmail.com",
+                "",
+                "CricArena <mehtapanku350@gmail.com>",
+                "xkeysib-test-secret",
+                "https://api.brevo.com/v3/smtp/email",
+                httpClient
+        );
+
+        LocalDateTime expiresAt = LocalDateTime.of(2026, 12, 24, 18, 0);
+        service.sendInvitationEmail(
+                "admin@ymca.edu",
+                "YMCA University",
+                "https://cricarena-alpha.vercel.app/accept-invitation?token=abc-123",
+                expiresAt
+        );
+
+        var captor = org.mockito.ArgumentCaptor.forClass(HttpRequest.class);
+        verify(httpClient).send(captor.capture(), any());
+        assertThat(captor.getValue().uri().toString()).isEqualTo("https://api.brevo.com/v3/smtp/email");
+        assertThat(captor.getValue().headers().firstValue("api-key")).contains("xkeysib-test-secret");
+        verify(mailSender, never()).send(any(MimeMessage.class));
+        verify(devFallbackService, never()).sendInvitationEmail(any(), any(), any(), any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void fallsBackToDevLoggerWhenBrevoReturnsErrorStatus() throws Exception {
+        HttpClient httpClient = mock(HttpClient.class);
+        HttpResponse<String> response = mock(HttpResponse.class);
+        when(response.statusCode()).thenReturn(401);
+        when(response.body()).thenReturn("{\"message\":\"Invalid API key\"}");
+        when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(response);
+
+        @SuppressWarnings("unchecked")
+        ObjectProvider<JavaMailSender> emptyProvider = mock(ObjectProvider.class);
+
+        InvitationNotificationServiceSmtpImpl service = new InvitationNotificationServiceSmtpImpl(
+                emptyProvider,
+                devFallbackService,
+                "mehtapanku350@gmail.com",
+                "",
+                "mehtapanku350@gmail.com",
+                "bad-key",
+                "https://api.brevo.com/v3/smtp/email",
+                httpClient
+        );
+
+        LocalDateTime expiresAt = LocalDateTime.of(2026, 12, 24, 18, 0);
+        assertThatCode(() -> service.sendInvitationEmail(
+                "admin@ymca.edu",
+                "YMCA University",
+                "https://cricarena-alpha.vercel.app/accept-invitation?token=abc-123",
+                expiresAt
+        )).doesNotThrowAnyException();
+
+        verify(devFallbackService).sendInvitationEmail(
+                "admin@ymca.edu",
+                "YMCA University",
+                "https://cricarena-alpha.vercel.app/accept-invitation?token=abc-123",
                 expiresAt
         );
     }
